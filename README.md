@@ -2,7 +2,7 @@
 
 > A private, local tool that scores a shoot for blur, focus, duplicates and closed eyes, so you keep the best frames fast.
 
-**Status:** pre-alpha scaffold (no code yet). **Feasibility rating:** 2/10 as a new idea — dedicated products exist; a local, genre-specific workflow is the angle.
+**Status:** active implementation (`v0.1`–`v0.4` core engine in `src/photo_cull_ai` & `web/index.html`). **Feasibility rating:** 2/10 as a new idea — dedicated products exist; a local, genre-specific workflow is the angle.
 **Idea:** #16 in the owner's ideas backlog. **Author:** Oussama Elhadji (`@Bosaj`) <oussousselhadji@gmail.com>.
 
 ---
@@ -56,8 +56,14 @@ This repo is a **scaffold**: README + standard files, no implementation yet. If 
 ## Getting started
 
 ```bash
-# nothing to run yet — this is a scaffold.
+PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
 ```
+
+### Implemented Modules (`src/photo_cull_ai/core.py` & `web/index.html`)
+- `MultiScaleSharpnessScorer` — Full + 2x downsampled Laplacian variance, Sobel edge energy, and highlight/shadow exposure scoring.
+- `BurstGrouper` — Perceptual 64-bit dHash and temporal burst clustering.
+- `FaceQualityEvaluator` — Six-point Eye Aspect Ratio (EAR) blink detection, expression scoring, and optional lightweight ONNX callback adapter.
+- `PhotoCullEngine` & `XMPSidecarExporter` — Genre presets (`events`, `portrait`, `street`, `landscape`), burst top-pick ranking, and non-destructive Adobe Lightroom `.xmp` sidecar writer (`CullStudioController` + `web/index.html`).
 
 ## 📄 License
 **Proprietary & Commercial Software License** — All Rights Reserved © 2026 Oussama Elhadji (`@Bosaj`) <[oussousselhadji@gmail.com](mailto:oussousselhadji@gmail.com)>.

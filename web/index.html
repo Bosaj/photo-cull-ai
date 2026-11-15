@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Cull AI — Desktop Review Studio</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #111317; color: #f3f4f6; display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+    aside { background: #181b20; padding: 20px; border-right: 1px solid #2a2f3a; }
+    main { padding: 24px; }
+    select, button { width: 100%; padding: 8px 10px; margin-top: 8px; background: #232730; color: #fff; border: 1px solid #3a404d; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <aside>
+    <h1>Photo Cull AI v0.4</h1>
+    <label>Genre Preset
+      <select id="genre-select">
+        <option value="events">Events (Eyes + Sharpness)</option>
+        <option value="portrait">Portrait (Eyes + Expression)</option>
+        <option value="street">Street (Motion + Exposure)</option>
+        <option value="landscape">Landscape (Micro-contrast)</option>
+      </select>
+    </label>
+    <button id="export-xmp">Export Lightroom XMP Sidecars</button>
+  </aside>
+  <main>
+    <p>Local-only culling — originals untouched. Sidecar ratings written to <code>.xmp</code>.</p>
+  </main>
+</body>
+</html>
