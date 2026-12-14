@@ -123,13 +123,37 @@ class MultiScaleSharpnessScorer:
     @classmethod
     def score_sharpness(cls, grid: Sequence[Sequence[float]]) -> float:
         """Returns normalized 0..100 multi-scale sharpness score."""
+        combined = cls.raw_sharpness(grid)
+        # Smooth saturating curve calibrated for normalized [0,1] luma patches
+        normalized = 100.0 * (1.0 - math.exp(-combined * 18.0))
+        return round(max(0.0, min(100.0, normalized)), 2)
+
+    # Calibration for whole photos downscaled to ~512 px on the long side.
+    # Measured on sample photos: sharp frames give a raw metric of ~0.006-0.015,
+    # 1 px Gaussian blur ~0.001-0.003, 2 px ~0.0004, 4 px < 0.0002.
+    PHOTO_RAW_FLOOR = 0.0002
+    PHOTO_RAW_CEIL = 0.008
+
+    @classmethod
+    def raw_sharpness(cls, grid: Sequence[Sequence[float]]) -> float:
+        """Unnormalized multi-scale sharpness metric shared by both scoring curves."""
         var_s1 = cls._laplacian_variance(grid)
         edge_s1 = cls._edge_frequency_energy(grid)
         down = cls._downsample_2x(grid)
         var_s2 = cls._laplacian_variance(down) if len(down) >= 3 and len(down[0]) >= 3 else var_s1
-        combined = (0.55 * var_s1) + (0.25 * var_s2) + (0.20 * edge_s1 * edge_s1)
-        # Smooth saturating curve calibrated for normalized [0,1] luma patches
-        normalized = 100.0 * (1.0 - math.exp(-combined * 18.0))
+        return (0.55 * var_s1) + (0.25 * var_s2) + (0.20 * edge_s1 * edge_s1)
+
+    @classmethod
+    def score_sharpness_photo(cls, grid: Sequence[Sequence[float]]) -> float:
+        """
+        0..100 sharpness for a whole photo resized to ~512 px on its long side.
+        Uses a log scale between PHOTO_RAW_FLOOR and PHOTO_RAW_CEIL, because the
+        patch curve in `score_sharpness` saturates near zero on full frames.
+        """
+        raw = max(cls.raw_sharpness(grid), 1e-12)
+        lo = math.log10(cls.PHOTO_RAW_FLOOR)
+        hi = math.log10(cls.PHOTO_RAW_CEIL)
+        normalized = 100.0 * (math.log10(raw) - lo) / (hi - lo)
         return round(max(0.0, min(100.0, normalized)), 2)
 
     @staticmethod

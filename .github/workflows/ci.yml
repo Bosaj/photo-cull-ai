@@ -37,6 +37,7 @@ jobs:
           test -f SECURITY.md && echo "✓ SECURITY.md present"
           test -f CHANGELOG.md && echo "✓ CHANGELOG.md present"
           test -f web/index.html && echo "✓ Desktop Review UI verified"
+          test -f web/app.js && echo "✓ Browser review studio present"
 
       - name: Lint Python Code with Flake8
         run: |
@@ -47,3 +48,20 @@ jobs:
           PYTHONPATH: src
         run: |
           pytest -v
+
+  web:
+    name: Browser engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Check scripts and run tests
+        run: |
+          for f in web/*.js; do node --check "$f"; done
+          npm test

@@ -101,6 +101,24 @@ class TestSharpnessBurstAndFaceQuality(unittest.TestCase):
         self.assertEqual(custom.evaluate_faces([FaceLandmarks(open_eye, open_eye)]), (92.5, 88.0))
 
 
+class TestPhotoScaleSharpness(unittest.TestCase):
+    """Whole-photo sharpness curve used by the browser studio (web/engine.js)."""
+
+    def test_photo_curve_orders_sharp_above_soft_and_flat(self):
+        sharp = _checker_grid(contrast=0.8, size=32)
+        soft = tuple(
+            tuple(0.5 + 0.02 * ((x // 4 + y // 4) % 2) for x in range(32)) for y in range(32)
+        )
+        flat = tuple(tuple(0.5 for _ in range(32)) for _ in range(32))
+        s_sharp = MultiScaleSharpnessScorer.score_sharpness_photo(sharp)
+        s_soft = MultiScaleSharpnessScorer.score_sharpness_photo(soft)
+        s_flat = MultiScaleSharpnessScorer.score_sharpness_photo(flat)
+        self.assertEqual(s_sharp, 100.0)
+        self.assertGreater(s_sharp, s_soft)
+        self.assertGreaterEqual(s_soft, s_flat)
+        self.assertEqual(s_flat, 0.0)
+
+
 class TestCompositeRankingXmpAndStudio(unittest.TestCase):
     """Tests #1, #4, #10, #11: Burst top-pick ranking, genre presets, and Lightroom XMP export."""
 

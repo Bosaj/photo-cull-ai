@@ -1,0 +1,11 @@
+{
+  "name": "photo-cull-ai-web",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser review studio for Photo Cull AI (static site in web/).",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}
