@@ -3,29 +3,87 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Photo Cull AI — Desktop Review Studio</title>
+  <title>Photo Cull AI — sort a shoot in your browser</title>
+  <meta name="description" content="Score a photo shoot for blur and exposure, group bursts, keep the best frame and export Lightroom XMP ratings. Runs on your device; nothing is uploaded." />
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #111317; color: #f3f4f6; display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
-    aside { background: #181b20; padding: 20px; border-right: 1px solid #2a2f3a; }
-    main { padding: 24px; }
-    select, button { width: 100%; padding: 8px 10px; margin-top: 8px; background: #232730; color: #fff; border: 1px solid #3a404d; border-radius: 6px; }
+    :root { color-scheme: dark; --bg: #111317; --panel: #181b20; --line: #2a2f3a; --text: #f3f4f6; --muted: #9ca3af; --pick: #22c55e; --hold: #eab308; --reject: #ef4444; --accent: #60a5fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+    aside { background: var(--panel); padding: 20px; border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow: auto; }
+    main { padding: 20px 24px; min-width: 0; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .lede { color: var(--muted); font-size: 13px; margin: 0 0 16px; line-height: 1.5; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 14px; }
+    select, input[type=number], button, .file-btn { width: 100%; padding: 9px 10px; margin-top: 6px; background: #232730; color: var(--text); border: 1px solid #3a404d; border-radius: 8px; font: inherit; font-size: 14px; }
+    button, .file-btn { cursor: pointer; text-align: center; display: block; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 650; }
+    .file-btn input { display: none; }
+    #drop-zone { border: 2px dashed #3a404d; border-radius: 12px; padding: 22px; text-align: center; color: var(--muted); margin-bottom: 14px; }
+    #drop-zone.over { border-color: var(--accent); color: var(--text); }
+    #progress { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+    #summary { font-weight: 600; margin: 0 0 10px; }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filters button { width: auto; margin: 0; padding: 6px 12px; border-radius: 999px; }
+    .filters button[aria-pressed=true] { background: var(--text); color: var(--bg); }
+    .burst h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
+    .row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    .card { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .card.pick { border-color: var(--pick); }
+    .card.hold { border-color: color-mix(in srgb, var(--hold) 55%, var(--line)); }
+    .card.reject { border-color: var(--reject); opacity: .7; }
+    .card img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: #000; }
+    .meta { padding: 8px 10px 10px; font-size: 12px; }
+    .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+    .scores { color: var(--muted); margin-top: 3px; }
+    .scores b { color: var(--text); font-weight: 600; }
+    .actions { display: flex; gap: 4px; margin-top: 8px; }
+    .actions button { margin: 0; padding: 5px 0; font-size: 12px; }
+    .actions button[aria-pressed=true][data-set=pick] { background: var(--pick); color: #052e16; }
+    .actions button[aria-pressed=true][data-set=hold] { background: var(--hold); color: #3a2a00; }
+    .actions button[aria-pressed=true][data-set=reject] { background: var(--reject); color: #2a0606; }
+    .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 18px; }
+    .note a { color: var(--accent); }
+    @media (max-width: 760px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } }
   </style>
 </head>
 <body>
   <aside>
-    <h1>Photo Cull AI v0.4</h1>
-    <label>Genre Preset
-      <select id="genre-select">
-        <option value="events">Events (Eyes + Sharpness)</option>
-        <option value="portrait">Portrait (Eyes + Expression)</option>
-        <option value="street">Street (Motion + Exposure)</option>
-        <option value="landscape">Landscape (Micro-contrast)</option>
-      </select>
+    <h1>Photo Cull AI</h1>
+    <p class="lede">Find the sharpest, best-exposed frame in each burst and mark the rest. Your photos stay on this device.</p>
+    <label class="file-btn">Choose photos
+      <input id="file-input" type="file" multiple accept="image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.pef,.srw,.x3f,.3fr,.iiq,.erf" />
     </label>
-    <button id="export-xmp">Export Lightroom XMP Sidecars</button>
+    <label class="file-btn">Choose a folder
+      <input id="folder-input" type="file" webkitdirectory multiple />
+    </label>
+    <label for="genre-select">Genre preset</label>
+    <select id="genre-select">
+      <option value="events">Events</option>
+      <option value="portrait">Portrait</option>
+      <option value="street">Street</option>
+      <option value="landscape">Landscape</option>
+    </select>
+    <label for="gap-input">Burst gap (seconds)</label>
+    <input id="gap-input" type="number" min="0" max="60" step="0.5" value="2" />
+    <button id="export-xmp" class="primary" disabled>Download Lightroom XMP (.zip)</button>
+    <button id="export-csv" disabled>Download report (.csv)</button>
+    <button id="clear-btn" disabled>Clear</button>
+    <p class="note">Scores: sharpness (multi-scale Laplacian), exposure (clipping and balance). Similar frames taken within the burst gap are grouped, and the best one is picked. Eyes-open scoring needs a face model and is not in the browser version yet.</p>
+    <p class="note">RAW files are read from their built-in JPEG preview. Lightroom reads <code>.xmp</code> sidecars for RAW files; for JPEGs, use the CSV report.</p>
   </aside>
   <main>
-    <p>Local-only culling — originals untouched. Sidecar ratings written to <code>.xmp</code>.</p>
+    <div id="drop-zone">Drop photos here</div>
+    <p id="progress" hidden></p>
+    <p id="summary"></p>
+    <div class="filters" role="group" aria-label="Show">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="pick" aria-pressed="false">Picks</button>
+      <button type="button" data-filter="hold" aria-pressed="false">Maybe</button>
+      <button type="button" data-filter="reject" aria-pressed="false">Rejects</button>
+    </div>
+    <div id="results"></div>
   </main>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

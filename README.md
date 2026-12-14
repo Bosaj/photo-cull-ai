@@ -2,7 +2,7 @@
 
 > A private, local tool that scores a shoot for blur, focus, duplicates and closed eyes, so you keep the best frames fast.
 
-**Status:** active implementation (`v0.1`–`v0.4` core engine in `src/photo_cull_ai` & `web/index.html`). **Feasibility rating:** 2/10 as a new idea — dedicated products exist; a local, genre-specific workflow is the angle.
+**Status:** usable in the browser at **[photo-cull-ai.vercel.app](https://photo-cull-ai.vercel.app)** (v0.5). Python engine in `src/photo_cull_ai`, browser port in `web/`. **Feasibility rating:** 2/10 as a new idea — dedicated products exist; a local, genre-specific workflow is the angle.
 **Idea:** #16 in the owner's ideas backlog. **Author:** Oussama Elhadji (`@Bosaj`) <oussousselhadji@gmail.com>.
 
 ---
@@ -46,12 +46,28 @@ Commercial cullers exist. A free local tool tuned to one genre (street, landscap
 
 ## For LLM agents & contributors continuing this project
 
-This repo is a **scaffold**: README + standard files, no implementation yet. If you are an AI agent asked to "continue developing", read this section first.
+The engine and a working browser studio exist (see "Use it in the browser" below). If you are an AI agent asked to "continue developing", read this section first.
 
 - Never modify or re-encode source files: write ratings to XMP sidecars only.
 - Test against a hand-labelled set of the owner's own shoots.
 
 **Ground rules:** keep this README in sync with reality as you build; prefer forking/reusing the bases above over greenfield code; write tests for anything correctness-critical; never commit secrets (see `.gitignore`); follow Conventional Commits (see `CONTRIBUTING.md`).
+
+## Use it in the browser
+
+Open **https://photo-cull-ai.vercel.app**, then choose photos or a whole folder (or drop them on the page). Nothing is uploaded: files are read and scored on your device.
+
+1. Each frame gets a sharpness score (multi-scale Laplacian + edge energy) and an exposure score (clipping and balance).
+2. Frames taken within the burst gap (2 s by default) that look alike (dHash) form a group; the best frame in each group is picked.
+3. Change any decision with Pick / Maybe / Reject, filter the grid, then download:
+   - **Lightroom XMP (.zip)**: one `<name>.xmp` sidecar per photo with rating, colour label and pick flag. Put them next to your RAW files and use *Metadata → Read Metadata from Files*.
+   - **Report (.csv)**: every score and decision, useful for JPEG shoots (Lightroom ignores sidecars for JPEG).
+
+Formats: JPEG, PNG and WebP directly; RAW files (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and more) through their built-in JPEG preview. Capture time comes from EXIF when present, otherwise from the file date.
+
+Limits of the browser version: eyes-open and expression scoring need a face-landmark model and are not included yet, so their weight is shared between sharpness and exposure. Whole photos use the log-scale `score_sharpness_photo` curve (calibrated at 512 px on the long side); `score_sharpness` stays for small patches.
+
+Run the browser studio locally: `npx serve web` (or any static server). Tests: `npm test` (the browser engine is checked against fixtures generated from the Python engine in `tests/fixtures/engine_cases.json`).
 
 ## Getting started
 
