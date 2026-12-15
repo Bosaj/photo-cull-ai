@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#111317" />
   <title>Photo Cull AI — sort a shoot in your browser</title>
   <meta name="description" content="Score a photo shoot for blur and exposure, group bursts, keep the best frame and export Lightroom XMP ratings. Runs on your device; nothing is uploaded." />
   <style>
@@ -49,12 +54,16 @@
     .langs button[aria-pressed=true] { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 650; }
     [dir=rtl] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
     @media (max-width: 760px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; border-inline-end: 0; border-bottom: 1px solid var(--line); } }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin-top: 0; margin-bottom: 0; }
+    .brand .logo { flex: none; border-radius: 10px; }
+    .brand { margin-bottom: 4px; }
   </style>
 </head>
 <body>
   <aside>
     <div class="langs" role="group" id="lang-group"></div>
-    <h1>Photo Cull AI</h1>
+    <div class="brand"><img class="logo" src="logo.svg" alt="" width="40" height="40" /><h1>Photo Cull AI</h1></div>
     <p class="lede" data-t="lede"></p>
     <label class="file-btn"><span data-t="choosePhotos"></span>
       <input id="file-input" type="file" multiple accept="image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.pef,.srw,.x3f,.3fr,.iiq,.erf" />
