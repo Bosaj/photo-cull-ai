@@ -13,9 +13,14 @@ import {
   toCsv,
 } from './engine.js';
 import { buildZip, findEmbeddedJpegOffsets, isRaw, readCaptureTime } from './media.js';
+import { LANGS, T, initialLang, saveLang } from './i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
 const state = { photos: [], results: [], overrides: new Map(), filter: 'all', busy: false };
+let lang = initialLang();
+const t = () => T[lang];
+// The progress line is kept as a function so it redraws in a new language.
+let progressMsg = null;
 
 const els = {
   input: $('#file-input'),
@@ -32,8 +37,10 @@ const els = {
   filters: document.querySelectorAll('[data-filter]'),
 };
 
-function setBusy(busy, text = '') {
+function setBusy(busy, msg = null) {
   state.busy = busy;
+  progressMsg = msg;
+  const text = msg ? msg(t()) : '';
   els.progress.hidden = !text;
   els.progress.textContent = text;
   els.exportXmp.disabled = busy || !state.results.length;
@@ -91,7 +98,7 @@ async function analyse(file, id) {
     id,
     filename: file.name,
     timestampSec: capture ?? file.lastModified / 1000,
-    timeSource: capture != null ? 'camera time' : 'file date',
+    timeSource: capture != null ? 'camera' : 'file',
     dhash: computeDhash(grid),
     sharpness: scoreSharpnessPhoto(grid),
     exposure: scoreExposure(grid),
@@ -104,12 +111,13 @@ async function addFiles(fileList) {
   if (state.busy) return;
   const files = [...fileList].filter((f) => f.type.startsWith('image/') || isRaw(f.name));
   if (!files.length) {
-    setBusy(false, 'No photos found in that selection. JPEG, PNG, WebP and most RAW files work.');
+    setBusy(false, (L) => L.noPhotos);
     return;
   }
   const skipped = [];
   for (let i = 0; i < files.length; i++) {
-    setBusy(true, `Reading ${i + 1} of ${files.length}: ${files[i].name}`);
+    const [n, name] = [i + 1, files[i].name];
+    setBusy(true, (L) => L.reading(n, files.length, name));
     try {
       state.photos.push(await analyse(files[i], `p${state.photos.length}-${files[i].name}`));
     } catch {
@@ -118,7 +126,8 @@ async function addFiles(fileList) {
     if (i % 4 === 3) await new Promise((r) => setTimeout(r));
   }
   const more = skipped.length > 5 ? '…' : '';
-  setBusy(false, skipped.length ? `Skipped ${skipped.length} file(s) this browser can't open: ${skipped.slice(0, 5).join(', ')}${more}` : '');
+  const list = `${skipped.slice(0, 5).join(', ')}${more}`;
+  setBusy(false, skipped.length ? (L) => L.skipped(skipped.length, list) : null);
   recompute();
 }
 
@@ -140,9 +149,10 @@ function render() {
   const counts = { pick: 0, hold: 0, reject: 0 };
   finals.forEach((r) => counts[r.decision]++);
   const groups = new Set(finals.map((r) => r.burstId)).size;
+  const L = t();
   els.summary.textContent = finals.length
-    ? `${finals.length} photos in ${groups} groups · ${counts.pick} picks · ${counts.hold} maybe · ${counts.reject} rejects`
-    : 'Add photos to start.';
+    ? L.summary(finals.length, groups, counts.pick, counts.hold, counts.reject)
+    : L.empty;
   els.exportXmp.disabled = state.busy || !finals.length;
   els.exportCsv.disabled = state.busy || !finals.length;
   els.clear.disabled = state.busy || !finals.length;
@@ -158,7 +168,7 @@ function render() {
       section.className = 'burst';
       const h = document.createElement('h3');
       const n = Number(r.burstId.slice(6));
-      h.textContent = r.burstSize > 1 ? `Group ${n} · ${r.burstSize} similar frames` : `Group ${n}`;
+      h.textContent = r.burstSize > 1 ? L.groupSimilar(n, r.burstSize) : L.group(n);
       row = document.createElement('div');
       row.className = 'row';
       section.append(h, row);
@@ -171,17 +181,17 @@ function render() {
       <img alt="" loading="lazy" />
       <div class="meta">
         <div class="name"></div>
-        <div class="scores">Sharp <b>${Math.round(r.sharpness)}</b> · Exposure <b>${Math.round(r.exposure)}</b> · Score <b>${Math.round(r.composite)}</b></div>
-        <div class="actions" role="group" aria-label="Decision">
-          <button type="button" data-set="pick">Pick</button>
-          <button type="button" data-set="hold">Maybe</button>
-          <button type="button" data-set="reject">Reject</button>
+        <div class="scores">${L.sharp} <b>${Math.round(r.sharpness)}</b> · ${L.exposure} <b>${Math.round(r.exposure)}</b> · ${L.score} <b>${Math.round(r.composite)}</b></div>
+        <div class="actions" role="group" aria-label="${L.decision}">
+          <button type="button" data-set="pick">${L.actions.pick}</button>
+          <button type="button" data-set="hold">${L.actions.hold}</button>
+          <button type="button" data-set="reject">${L.actions.reject}</button>
         </div>
       </div>`;
     card.querySelector('img').src = p.thumbUrl;
     const name = card.querySelector('.name');
-    name.textContent = `${r.filename}${p.raw ? ' · RAW preview' : ''}`;
-    name.title = `Grouped by ${p.timeSource}`;
+    name.textContent = `${r.filename}${p.raw ? ` · ${L.rawPreview}` : ''}`;
+    name.title = L.groupedBy(L.timeSource[p.timeSource]);
     card.querySelectorAll('[data-set]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.set === r.decision));
       b.addEventListener('click', () => {
@@ -219,7 +229,7 @@ els.clear.addEventListener('click', () => {
   state.photos.forEach((p) => URL.revokeObjectURL(p.thumbUrl));
   state.photos = [];
   state.overrides.clear();
-  setBusy(false, '');
+  setBusy(false, null);
   recompute();
 });
 els.input.addEventListener('change', () => {
@@ -251,4 +261,31 @@ els.drop.addEventListener('drop', (e) => {
   addFiles(e.dataTransfer.files);
 });
 
-render();
+function applyLang(next) {
+  lang = next;
+  saveLang(lang);
+  const L = t();
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = L.docTitle;
+  document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = L[n.dataset.t]; });
+  [...els.genre.options].forEach((o) => { o.textContent = L.genres[o.value]; });
+  els.filters.forEach((b) => { b.textContent = L.filters[b.dataset.filter]; });
+  document.getElementById('filter-group').setAttribute('aria-label', L.show);
+  const group = document.getElementById('lang-group');
+  group.setAttribute('aria-label', L.langLabel);
+  group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  setBusy(state.busy, progressMsg);
+  render();
+}
+
+for (const code of LANGS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.lang = code;
+  b.lang = code;
+  b.textContent = T[code].langName;
+  b.addEventListener('click', () => applyLang(code));
+  document.getElementById('lang-group').append(b);
+}
+applyLang(lang);

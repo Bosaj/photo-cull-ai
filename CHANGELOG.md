@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+### Added
+- The browser studio in Arabic (right to left), French and English, with a language switcher; the choice is kept in the browser. Texts live in `web/i18n.js`, checked by `tests/web_i18n.test.mjs`.
+
 ## [0.5.0] - 2026-12-14
 ### Added
 - Working browser review studio in `web/` (live at https://photo-cull-ai.vercel.app): choose photos or a folder, score sharpness and exposure, group bursts, pick the best frame, override decisions, export Lightroom XMP sidecars (.zip) and a CSV report. Runs fully on the device.

@@ -9,7 +9,7 @@
     :root { color-scheme: dark; --bg: #111317; --panel: #181b20; --line: #2a2f3a; --text: #f3f4f6; --muted: #9ca3af; --pick: #22c55e; --hold: #eab308; --reject: #ef4444; --accent: #60a5fa; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
-    aside { background: var(--panel); padding: 20px; border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow: auto; }
+    aside { background: var(--panel); padding: 20px; border-inline-end: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow: auto; }
     main { padding: 20px 24px; min-width: 0; }
     h1 { font-size: 20px; margin: 0 0 4px; }
     .lede { color: var(--muted); font-size: 13px; margin: 0 0 16px; line-height: 1.5; }
@@ -44,43 +44,48 @@
     .actions button[aria-pressed=true][data-set=reject] { background: var(--reject); color: #2a0606; }
     .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 18px; }
     .note a { color: var(--accent); }
-    @media (max-width: 760px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } }
+    .langs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .langs button { width: auto; margin: 0; padding: 5px 10px; font-size: 13px; }
+    .langs button[aria-pressed=true] { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 650; }
+    [dir=rtl] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
+    @media (max-width: 760px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; border-inline-end: 0; border-bottom: 1px solid var(--line); } }
   </style>
 </head>
 <body>
   <aside>
+    <div class="langs" role="group" id="lang-group"></div>
     <h1>Photo Cull AI</h1>
-    <p class="lede">Find the sharpest, best-exposed frame in each burst and mark the rest. Your photos stay on this device.</p>
-    <label class="file-btn">Choose photos
+    <p class="lede" data-t="lede"></p>
+    <label class="file-btn"><span data-t="choosePhotos"></span>
       <input id="file-input" type="file" multiple accept="image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.pef,.srw,.x3f,.3fr,.iiq,.erf" />
     </label>
-    <label class="file-btn">Choose a folder
+    <label class="file-btn"><span data-t="chooseFolder"></span>
       <input id="folder-input" type="file" webkitdirectory multiple />
     </label>
-    <label for="genre-select">Genre preset</label>
+    <label for="genre-select" data-t="genre"></label>
     <select id="genre-select">
-      <option value="events">Events</option>
-      <option value="portrait">Portrait</option>
-      <option value="street">Street</option>
-      <option value="landscape">Landscape</option>
+      <option value="events"></option>
+      <option value="portrait"></option>
+      <option value="street"></option>
+      <option value="landscape"></option>
     </select>
-    <label for="gap-input">Burst gap (seconds)</label>
+    <label for="gap-input" data-t="gap"></label>
     <input id="gap-input" type="number" min="0" max="60" step="0.5" value="2" />
-    <button id="export-xmp" class="primary" disabled>Download Lightroom XMP (.zip)</button>
-    <button id="export-csv" disabled>Download report (.csv)</button>
-    <button id="clear-btn" disabled>Clear</button>
-    <p class="note">Scores: sharpness (multi-scale Laplacian), exposure (clipping and balance). Similar frames taken within the burst gap are grouped, and the best one is picked. Eyes-open scoring needs a face model and is not in the browser version yet.</p>
-    <p class="note">RAW files are read from their built-in JPEG preview. Lightroom reads <code>.xmp</code> sidecars for RAW files; for JPEGs, use the CSV report.</p>
+    <button id="export-xmp" class="primary" disabled data-t="exportXmp"></button>
+    <button id="export-csv" disabled data-t="exportCsv"></button>
+    <button id="clear-btn" disabled data-t="clear"></button>
+    <p class="note" data-t="note1"></p>
+    <p class="note" data-t="note2"></p>
   </aside>
   <main>
-    <div id="drop-zone">Drop photos here</div>
+    <div id="drop-zone" data-t="drop"></div>
     <p id="progress" hidden></p>
     <p id="summary"></p>
-    <div class="filters" role="group" aria-label="Show">
-      <button type="button" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" data-filter="pick" aria-pressed="false">Picks</button>
-      <button type="button" data-filter="hold" aria-pressed="false">Maybe</button>
-      <button type="button" data-filter="reject" aria-pressed="false">Rejects</button>
+    <div class="filters" role="group" id="filter-group">
+      <button type="button" data-filter="all" aria-pressed="true"></button>
+      <button type="button" data-filter="pick" aria-pressed="false"></button>
+      <button type="button" data-filter="hold" aria-pressed="false"></button>
+      <button type="button" data-filter="reject" aria-pressed="false"></button>
     </div>
     <div id="results"></div>
   </main>
