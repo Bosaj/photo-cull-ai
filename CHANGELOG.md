@@ -3,6 +3,8 @@
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Browser tab icon and logo: a photo with a green tick (`web/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192/512.png`), a web app manifest, and the logo beside the app name. `tests/web_icons.test.mjs` checks the links and files.
 
 ## [0.6.0] - 2026-12-15
 ### Added
