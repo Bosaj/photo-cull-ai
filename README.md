@@ -55,7 +55,7 @@ The engine and a working browser studio exist (see "Use it in the browser" below
 
 ## Use it in the browser
 
-Open **https://photo-cull-ai.vercel.app**, then choose photos or a whole folder (or drop them on the page). Nothing is uploaded: files are read and scored on your device.
+Open **https://photo-cull-ai.vercel.app**, then choose photos or a whole folder (or drop them on the page). Nothing is uploaded: files are read and scored on your device. The page is in Arabic (right to left), French and English; pick a language at the top and the browser remembers it. All page text lives in `web/i18n.js`, and `tests/web_i18n.test.mjs` fails if a language is missing a text.
 
 1. Each frame gets a sharpness score (multi-scale Laplacian + edge energy) and an exposure score (clipping and balance).
 2. Frames taken within the burst gap (2 s by default) that look alike (dHash) form a group; the best frame in each group is picked.
